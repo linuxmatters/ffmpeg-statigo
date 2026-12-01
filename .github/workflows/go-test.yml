@@ -319,7 +319,7 @@ jobs:
           "GO_BIN=$goBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
 
       # msys2/setup-msys2 v2.33.0
-      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
         with:
           msystem: ${{ matrix.msystem }}
           update: true
