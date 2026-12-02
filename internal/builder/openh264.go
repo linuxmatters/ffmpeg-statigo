@@ -25,16 +25,12 @@ func openh264BuildSystem(makeArgs func(string) []string, targetOS string) *Makef
 	}
 }
 
-func windowsOpenH264(arch string) *Library {
-	makeArch := "x86_64"
-	if arch == "386" {
-		makeArch = "i386"
-	}
+func windowsOpenH264() *Library {
 	configured := *openh264
 	configured.ConfigureArgs = func(targetOS string) []string {
 		args := openh264MakeArgs(targetOS)
 		if targetOS == "windows" {
-			args = append(args, "OS=mingw_nt", "ARCH="+makeArch)
+			args = append(args, "OS=mingw_nt", "ARCH=x86_64")
 		}
 		return args
 	}

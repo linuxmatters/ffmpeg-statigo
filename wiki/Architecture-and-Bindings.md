@@ -86,7 +86,7 @@ Header parsing sits behind the `HeaderParser` interface in `internal/generator/h
 
 Correctness is enforced by three checks:
 
-1. **Cross-target determinism**: `TestGeneratorIRIsIdenticalAcrossTargets` parses all four primary targets (`linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`) from any host and verifies identical output. CI verifies `git diff --stat -- '*.gen.go'` is empty after `just generate`.
+1. **Cross-target determinism**: `TestGeneratorIRIsIdenticalAcrossTargets` parses all three Unix targets (`linux/amd64`, `linux/arm64`, `darwin/arm64`) from any host and verifies identical output. CI verifies `git diff --stat -- '*.gen.go'` is empty after `just generate`.
 2. **Skip regression ceiling**: `skipCeiling` in `internal/generator/main.go` (currently `203`) fails the generator if total skip markers increase unexpectedly.
 3. **IR goldens (`internal/generator/testdata/ir/`)**: Running `go run ./internal/generator -dump-ir` emits the five `*.gen.go` files and updates three snapshots checked by `TestIRGoldensMatchFreshRun`:
    - `structure.txt`: parsed `Module` at the `HeaderParser` boundary before manual fixups.

@@ -264,20 +264,20 @@ func (c *CargoBuild) BuildWithLog(ctx context.Context, _ *Library, srcPath, buil
 	return nil
 }
 
-func rav1eInstall(targetOS, arch string) func(context.Context, string, string) error {
+func rav1eInstall(targetOS string) func(context.Context, string, string) error {
 	return func(ctx context.Context, srcPath, installDir string) error {
-		return rav1eInstallWithLog(targetOS, arch)(ctx, srcPath, installDir, os.Stdout)
+		return rav1eInstallWithLog(targetOS)(ctx, srcPath, installDir, os.Stdout)
 	}
 }
 
-func rav1eInstallWithLog(targetOS, arch string) func(context.Context, string, string, io.Writer) error {
+func rav1eInstallWithLog(targetOS string) func(context.Context, string, string, io.Writer) error {
 	return func(ctx context.Context, srcPath, installDir string, logger io.Writer) error {
-		args, env := rav1eInstallCommand(targetOS, arch, installDir, os.Getenv("CGO_CFLAGS"))
+		args, env := rav1eInstallCommand(targetOS, installDir, os.Getenv("CGO_CFLAGS"))
 		return runCommandEnv(ctx, srcPath, logger, installDir, env, "cargo", args...)
 	}
 }
 
-func rav1eInstallCommand(targetOS, arch, installDir, cgoCflags string) (args, env []string) {
+func rav1eInstallCommand(targetOS, installDir, cgoCflags string) (args, env []string) {
 	var rustflags []string
 	if targetOS == "darwin" {
 		if sdkPath := extractSDKPath(cgoCflags); sdkPath != "" {
@@ -296,15 +296,12 @@ func rav1eInstallCommand(targetOS, arch, installDir, cgoCflags string) (args, en
 		"--features=asm,threading",
 	}
 	if targetOS == "windows" {
-		target := "x86_64-pc-windows-gnu"
-		if arch == "386" {
-			target = "i686-pc-windows-gnu"
-		}
+		const target = "x86_64-pc-windows-gnu"
 		args = append(args, "--target="+target)
-		// Use the active UCRT64 or MINGW32 runtime, not Rust's bundled MinGW objects.
+		// Use the active UCRT64 runtime, not Rust's bundled MinGW objects.
 		rustflags = append(rustflags, "-C link-self-contained=no")
 		env = append(env,
-			"CARGO_TARGET_"+strings.ToUpper(strings.ReplaceAll(target, "-", "_"))+"_LINKER="+windowsGNUHost(arch)+"-gcc",
+			"CARGO_TARGET_"+strings.ToUpper(strings.ReplaceAll(target, "-", "_"))+"_LINKER="+windowsGNUHost+"-gcc",
 			"WINAPI_NO_BUNDLED_LIBRARIES=1",
 		)
 	}

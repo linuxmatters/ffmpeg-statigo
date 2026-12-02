@@ -48,6 +48,9 @@ jobs:
         os: [linux, darwin]
         arch: [amd64, arm64]
         variant: [default, embedded]
+        exclude:
+          - os: darwin
+            arch: amd64
         include:
           - os: linux
             arch: amd64
@@ -55,9 +58,6 @@ jobs:
           - os: linux
             arch: arm64
             runner: ubuntu-24.04-arm
-          - os: darwin
-            arch: amd64
-            runner: macos-15-intel
           - os: darwin
             arch: arm64
             runner: macos-15
@@ -435,32 +435,6 @@ jobs:
             object-arch: i386:x86-64
             asm-format: win64
             build-root: .build/embedded
-          - arch: "386"
-            variant: default
-            msystem: MINGW32
-            bin: /mingw32/bin
-            package-prefix: mingw-w64-i686
-            # MSYS2 has no i686 NASM or YASM packages.
-            # The host assemblers emit Win32 objects.
-            nasm-package: nasm
-            yasm-package: yasm
-            extra-packages: mingw-w64-i686-meson
-            cc-target: i686-w64-mingw32
-            object-arch: i386
-            asm-format: win32
-            build-root: .build/windows_386_msvcrt
-          - arch: "386"
-            variant: embedded
-            msystem: MINGW32
-            bin: /mingw32/bin
-            package-prefix: mingw-w64-i686
-            nasm-package: nasm
-            yasm-package: yasm
-            extra-packages: ""
-            cc-target: i686-w64-mingw32
-            object-arch: i386
-            asm-format: win32
-            build-root: .build/embedded/windows_386_msvcrt
     defaults:
       run:
         shell: msys2 {0}
@@ -482,22 +456,6 @@ jobs:
       CMAKE_GENERATOR: Ninja
 
     steps:
-      - name: Set up Rust host tools for Windows 386
-        if: matrix.variant == 'default' && matrix.arch == '386'
-        shell: pwsh
-        run: |
-          $toolchain = '1.93.1-x86_64-pc-windows-msvc'
-          rustup toolchain install $toolchain --profile minimal `
-            --target i686-pc-windows-gnu
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo "+$toolchain" install cargo-c --version 0.10.20 --locked `
-            --target x86_64-pc-windows-msvc
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $rustBin = Split-Path (Get-Command cargo).Source
-          "RUST_BIN=$rustBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
-          "RUSTUP_TOOLCHAIN=$toolchain" |
-            Out-File -Append $env:GITHUB_ENV -Encoding utf8
-
       - name: Preserve LF line endings
         shell: pwsh
         run: git config --global core.autocrlf input
@@ -550,10 +508,6 @@ jobs:
           set -euo pipefail
           go_bin="$(cygpath -u "$GO_BIN")"
           PATH="$MINGW_BIN:$go_bin:$PATH"
-          if [ -n "${RUST_BIN:-}" ]; then
-            rust_bin="$(cygpath -u "$RUST_BIN")"
-            PATH="$rust_bin:$PATH"
-          fi
           export PATH
           CC="$(cygpath -m "$MINGW_BIN/gcc.exe")"
           CXX="$(cygpath -m "$MINGW_BIN/g++.exe")"
@@ -645,10 +599,6 @@ jobs:
           set -euo pipefail
           go_bin="$(cygpath -u "$GO_BIN")"
           PATH="$MINGW_BIN:$go_bin:$PATH"
-          if [ -n "${RUST_BIN:-}" ]; then
-            rust_bin="$(cygpath -u "$RUST_BIN")"
-            PATH="$rust_bin:$PATH"
-          fi
           export PATH
           go run ./internal/builder/ \
             ${BUILDER_FLAGS:+"$BUILDER_FLAGS"} \
@@ -725,16 +675,6 @@ jobs:
                 api-ms-win-core-synch-l1-2-0.dll)
                   ;;
                 ucrtbase.dll | api-ms-win-crt-*.dll)
-                  if [ "$GOARCH" != amd64 ]; then
-                    echo "::error::$bin ($GOARCH) imports UCRT DLL disallowed on $GOARCH: $dll"
-                    exit 1
-                  fi
-                  ;;
-                msvcrt.dll)
-                  if [ "$GOARCH" != 386 ]; then
-                    echo "::error::$bin ($GOARCH) imports msvcrt.dll disallowed on $GOARCH: $dll"
-                    exit 1
-                  fi
                   ;;
                 *)
                   echo "::error::$bin has disallowed DLL dependency: $dll"

@@ -119,9 +119,7 @@ jobs:
               (.assets | map(.name)) as $names |
               [
                 "ffmpeg-windows-amd64.tar.gz",
-                "ffmpeg-windows-386.tar.gz",
-                "ffmpeg-embedded-windows-amd64.tar.gz",
-                "ffmpeg-embedded-windows-386.tar.gz"
+                "ffmpeg-embedded-windows-amd64.tar.gz"
               ] | all(. as $a | $names | index($a) != null)
             end
           ' "$body_file")
@@ -156,6 +154,9 @@ jobs:
         os: [linux, darwin]
         arch: [amd64, arm64]
         variant: [default, embedded]
+        exclude:
+          - os: darwin
+            arch: amd64
         include:
           - os: linux
             arch: amd64
@@ -163,9 +164,6 @@ jobs:
           - os: linux
             arch: arm64
             runner: ubuntu-24.04-arm
-          - os: darwin
-            arch: amd64
-            runner: macos-15-intel
           - os: darwin
             arch: arm64
             runner: macos-15
@@ -235,7 +233,7 @@ jobs:
       # runner's own compiler or system headers.
       #
       # Gated on every platform. The committed *.gen.go must come back
-      # byte-identical from all four legs, so a parse failure or a drift on any
+      # byte-identical from all three legs, so a parse failure or a drift on any
       # one of them fails the build. Output is not filtered: a warning that only
       # appears on one platform is exactly what this step exists to surface.
       - name: Run generator
@@ -272,7 +270,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64, "386"]
+        arch: [amd64]
         variant: [default, embedded]
         include:
           - arch: amd64
@@ -280,11 +278,6 @@ jobs:
             bin: /ucrt64/bin
             package-prefix: mingw-w64-ucrt-x86_64
             cc-target: x86_64-w64-mingw32
-          - arch: "386"
-            msystem: MINGW32
-            bin: /mingw32/bin
-            package-prefix: mingw-w64-i686
-            cc-target: i686-w64-mingw32
     defaults:
       run:
         shell: msys2 {0}

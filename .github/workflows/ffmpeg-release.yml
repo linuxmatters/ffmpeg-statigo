@@ -88,32 +88,24 @@ jobs:
           shopt -s nullglob
 
           expected_libs=(
-            ffmpeg-darwin-amd64.tar.gz
             ffmpeg-darwin-arm64.tar.gz
-            ffmpeg-embedded-darwin-amd64.tar.gz
             ffmpeg-embedded-darwin-arm64.tar.gz
             ffmpeg-embedded-linux-amd64.tar.gz
             ffmpeg-embedded-linux-arm64.tar.gz
-            ffmpeg-embedded-windows-386.tar.gz
             ffmpeg-embedded-windows-amd64.tar.gz
             ffmpeg-linux-amd64.tar.gz
             ffmpeg-linux-arm64.tar.gz
-            ffmpeg-windows-386.tar.gz
             ffmpeg-windows-amd64.tar.gz
           )
 
           expected_bins=(
-            ffmpeg-bin-darwin-amd64.tar.gz
             ffmpeg-bin-darwin-arm64.tar.gz
-            ffmpeg-bin-embedded-darwin-amd64.tar.gz
             ffmpeg-bin-embedded-darwin-arm64.tar.gz
             ffmpeg-bin-embedded-linux-amd64.tar.gz
             ffmpeg-bin-embedded-linux-arm64.tar.gz
-            ffmpeg-bin-embedded-windows-386.zip
             ffmpeg-bin-embedded-windows-amd64.zip
             ffmpeg-bin-linux-amd64.tar.gz
             ffmpeg-bin-linux-arm64.tar.gz
-            ffmpeg-bin-windows-386.zip
             ffmpeg-bin-windows-amd64.zip
           )
 
@@ -157,18 +149,18 @@ jobs:
 
             **Version:** ${{ needs.validate.outputs.tag }}
 
-            ### Static Library Archives (12)
+            ### Static Library Archives (8)
 
             `ffmpeg-[embedded-]<os>-<arch>.tar.gz` archives are available for:
             - Linux amd64 and arm64
-            - macOS amd64 (Intel) and arm64 (Apple Silicon)
-            - Windows amd64 and 386
+            - macOS arm64 (Apple Silicon)
+            - Windows amd64
 
             Use `GOFLAGS=-tags=embedded` to download and use embedded libraries.
 
-            ### Standalone CLI Archives (12)
+            ### Standalone CLI Archives (8)
 
-            `ffmpeg-bin-[embedded-]<os>-<arch>.tar.gz` (Linux and macOS) and `ffmpeg-bin-[embedded-]<os>-<arch>.zip` (Windows) archives are available for the same six platforms and both profiles. Each archive contains `ffmpeg` (`ffmpeg.exe` on Windows), `ffprobe` (`ffprobe.exe` on Windows), `LICENSE`, and `NOTICE.txt`.
+            `ffmpeg-bin-[embedded-]<os>-<arch>.tar.gz` (Linux and macOS) and `ffmpeg-bin-[embedded-]<os>-<arch>.zip` (Windows) archives are available for the same four platforms and both profiles. Each archive contains `ffmpeg` (`ffmpeg.exe` on Windows), `ffprobe` (`ffprobe.exe` on Windows), `LICENSE`, and `NOTICE.txt`.
 
             ### Profiles and Licences
 
@@ -185,7 +177,7 @@ jobs:
 
             ### Checksums
 
-            `SHA256SUMS` covers all 24 archives (12 static library archives and 12 CLI archives). To verify a single downloaded archive alongside `SHA256SUMS`, run:
+            `SHA256SUMS` covers all 16 archives (8 static library archives and 8 CLI archives). To verify a single downloaded archive alongside `SHA256SUMS`, run:
 
             ```sh
             sha256sum -c --ignore-missing SHA256SUMS

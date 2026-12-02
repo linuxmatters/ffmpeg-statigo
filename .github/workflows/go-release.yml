@@ -97,9 +97,7 @@ jobs:
               (.assets | map(.name)) as $names |
               [
                 "ffmpeg-windows-amd64.tar.gz",
-                "ffmpeg-windows-386.tar.gz",
-                "ffmpeg-embedded-windows-amd64.tar.gz",
-                "ffmpeg-embedded-windows-386.tar.gz"
+                "ffmpeg-embedded-windows-amd64.tar.gz"
               ] | all(. as $a | $names | index($a) != null)
             end
           ' "$body_file")
@@ -116,10 +114,8 @@ jobs:
                 "SHA256SUMS",
                 "ffmpeg-bin-linux-amd64.tar.gz",
                 "ffmpeg-bin-linux-arm64.tar.gz",
-                "ffmpeg-bin-darwin-amd64.tar.gz",
                 "ffmpeg-bin-darwin-arm64.tar.gz",
-                "ffmpeg-bin-windows-amd64.zip",
-                "ffmpeg-bin-windows-386.zip"
+                "ffmpeg-bin-windows-amd64.zip"
               ] | all(. as $a | $names | index($a) != null)
             end
           ' "$body_file")
@@ -140,6 +136,9 @@ jobs:
         os: [linux, darwin]
         arch: [amd64, arm64]
         variant: [default, embedded]
+        exclude:
+          - os: darwin
+            arch: amd64
         include:
           - os: linux
             arch: amd64
@@ -147,9 +146,6 @@ jobs:
           - os: linux
             arch: arm64
             runner: ubuntu-24.04-arm
-          - os: darwin
-            arch: amd64
-            runner: macos-15-intel
           - os: darwin
             arch: arm64
             runner: macos-15
@@ -184,7 +180,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64, "386"]
+        arch: [amd64]
         variant: [default, embedded]
         include:
           - arch: amd64
@@ -192,11 +188,6 @@ jobs:
             bin: /ucrt64/bin
             package-prefix: mingw-w64-ucrt-x86_64
             cc-target: x86_64-w64-mingw32
-          - arch: "386"
-            msystem: MINGW32
-            bin: /mingw32/bin
-            package-prefix: mingw-w64-i686
-            cc-target: i686-w64-mingw32
     defaults:
       run:
         shell: msys2 {0}
@@ -314,10 +305,8 @@ jobs:
           archives=(
             "ffmpeg-bin-linux-amd64.tar.gz"
             "ffmpeg-bin-linux-arm64.tar.gz"
-            "ffmpeg-bin-darwin-amd64.tar.gz"
             "ffmpeg-bin-darwin-arm64.tar.gz"
             "ffmpeg-bin-windows-amd64.zip"
-            "ffmpeg-bin-windows-386.zip"
           )
 
           patterns=("--pattern" "SHA256SUMS")
@@ -384,8 +373,8 @@ jobs:
             exit 1
           fi
           sums_lines=$(wc -l < "$sums_file")
-          if [[ "$sums_lines" -ne 18 ]]; then
-            echo "::error::Expected 18 lines in $sums_file, got $sums_lines"
+          if [[ "$sums_lines" -ne 14 ]]; then
+            echo "::error::Expected 14 lines in $sums_file, got $sums_lines"
             exit 1
           fi
           if [[ ! -s "$nix_sources" ]]; then

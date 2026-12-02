@@ -30,10 +30,8 @@ If you download archives manually from [GitHub Releases](https://github.com/linu
 | --- | --- | --- |
 | `linux/amd64` | `ffmpeg-linux-amd64.tar.gz` | `ffmpeg-embedded-linux-amd64.tar.gz` |
 | `linux/arm64` | `ffmpeg-linux-arm64.tar.gz` | `ffmpeg-embedded-linux-arm64.tar.gz` |
-| `darwin/amd64` | `ffmpeg-darwin-amd64.tar.gz` | `ffmpeg-embedded-darwin-amd64.tar.gz` |
 | `darwin/arm64` | `ffmpeg-darwin-arm64.tar.gz` | `ffmpeg-embedded-darwin-arm64.tar.gz` |
 | `windows/amd64` | `ffmpeg-windows-amd64.tar.gz` | `ffmpeg-embedded-windows-amd64.tar.gz` |
-| `windows/386` | `ffmpeg-windows-386.tar.gz` | `ffmpeg-embedded-windows-386.tar.gz` |
 
 ## Directory layout
 

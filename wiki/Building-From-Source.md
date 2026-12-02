@@ -93,14 +93,14 @@ go run ./internal/builder --update-digests
 
 | Flag or argument | Behaviour |
 | --- | --- |
-| `--embedded` | Selects the LGPLv2.1 OpenH264 profile. Sets the build root to `.build/embedded` (`.build/embedded/windows_386_msvcrt` on `windows/386`), the static archive to `lib/embedded/<os>_<arch>/libffmpeg.a`, and the CLI directory to `bin/embedded/<os>_<arch>/`. |
+| `--embedded` | Selects the LGPLv2.1 OpenH264 profile. Sets the build root to `.build/embedded`, the static archive to `lib/embedded/<os>_<arch>/libffmpeg.a`, and the CLI directory to `bin/embedded/<os>_<arch>/`. |
 | `--programs` | Builds `ffmpeg` and `ffprobe` (`ffmpeg.exe` and `ffprobe.exe` on Windows) alongside static libraries, then stages stripped binaries, `LICENSE`, and `NOTICE.txt` into `bin/[embedded/]<os>_<arch>/`. |
 | `--clean` | Deletes `<buildRoot>/build/<lib>`, `<buildRoot>/src/<lib>`, staged `.a` files in `<buildRoot>/staging/lib/`, and staged executables in `<buildRoot>/staging/bin/` for the selected libraries, then exits. Cached downloads stay in `<buildRoot>/downloads/`. |
 | `--list` | Prints a table of libraries, target platforms, build systems, and link archives for the selected profile, then exits. |
 | `--update-digests` | Downloads enabled archives for the current platform and prints sorted `archiveDigests` entries for `digests.go`. |
 | `<library> ...` | Restricts a build or `--clean` to the named libraries. Unknown or profile-excluded names return an error. `combineLibraries` runs only on full builds with no positional filter, and `stagePrograms` runs on full builds or when `ffmpeg` is named with `--programs`. |
 
-Default profile builds use `.build` as the build root (`.build/windows_386_msvcrt` on `windows/386`). Each library stores incremental skip state in `<buildRoot>/build/<lib>/.build-state` (recording URL, configuration hash, and staged outputs) and writes build logs to `<buildRoot>/build/<lib>/build.log`.
+Default profile builds use `.build` as the build root. Each library stores incremental skip state in `<buildRoot>/build/<lib>/.build-state` (recording URL, configuration hash, and staged outputs) and writes build logs to `<buildRoot>/build/<lib>/build.log`.
 
 ## Environment variables
 
@@ -118,7 +118,7 @@ Default profile builds use `.build` as the build root (`.build/windows_386_msvcr
 When you pass `--programs`, `ffmpegArgsCommonWithPrograms` replaces `--disable-programs` with `--enable-ffmpeg --enable-ffprobe --disable-ffplay`. Each operating system applies specific steps so the resulting CLI binaries carry no non-system shared library dependencies:
 
 - **Linux**: FFmpeg's `PostExtract` hook runs `scrubProgramPkgConfig`, which strips exact `-lgcc_s` tokens from `Libs` and `Libs.private` lines in staged `.pc` files. Configure receives `--extra-ldexeflags=-static-libstdc++ -static-libgcc`. After staging, `stripAndSignBinary` runs `strip --strip-all`. GPU hardware drivers load via `dlopen` at runtime.
-- **Windows**: FFmpeg's `PostExtract` hook also runs `scrubProgramPkgConfig` to drop dynamic `-lgcc_s` flags. Configure receives `--extra-ldexeflags=-static -static-libgcc -static-libstdc++` so binaries import only built-in Windows DLLs (`ucrtbase.dll` on `amd64`, `msvcrt.dll` on `386`). On `windows/386`, configure adds `--extra-cflags=-mpreferred-stack-boundary=4` and `--extra-cflags=-mstackrealign` for `swscale` SIMD alignment, sets `dav1d` to `-Dstack_alignment=4`, and disables `x265` assembly (`-DENABLE_ASSEMBLY=OFF`). `combineWindows` filters zero-section COFF and `.dwo` members via `coff_archive.go`, and `stripAndSignBinary` runs `strip --strip-all`.
+- **Windows**: FFmpeg's `PostExtract` hook also runs `scrubProgramPkgConfig` to drop dynamic `-lgcc_s` flags. Configure receives `--extra-ldexeflags=-static -static-libgcc -static-libstdc++` so binaries import only built-in Windows DLLs (`ucrtbase.dll` and `api-ms-win-crt-*.dll`). `combineWindows` filters zero-section COFF and `.dwo` members via `coff_archive.go`, and `stripAndSignBinary` runs `strip --strip-all`.
 - **macOS**: `libiconv` builds with `--disable-shared`, and FFmpeg's `PostExtract` hook runs `pruneStagingDylibs` to remove any stale `*.dylib` files or symlinks from `<buildRoot>/staging/lib/`. Executables link only against `/usr/lib/*` and `/System/Library/Frameworks/*` with `MACOSX_DEPLOYMENT_TARGET` set to `13.0`. Before `stagePrograms` writes `ffmpeg` or `ffprobe`, it deletes any existing target file so macOS allocates a fresh inode and avoids stale Mach-O vnode signature caches. `stripAndSignBinary` then runs `strip` followed by `codesign --force --sign -` for ad-hoc signing.
 
 For every `--programs` build, `stageLicense` writes `COPYING.GPLv3` (`default`) or `COPYING.LGPLv2.1` (`embedded`) to `bin/[embedded/]<os>_<arch>/LICENSE` from the FFmpeg source tree, staging share directory, or verified download archive. It never copies the repository root MIT `LICENSE`. `renderNotice` writes `bin/[embedded/]<os>_<arch>/NOTICE.txt` with the profile, target, FFmpeg version, licence terms, relinking instructions for LGPLv2.1, and every active bundled library's SPDX licence, upstream URL, and pinned SHA-256 digest.

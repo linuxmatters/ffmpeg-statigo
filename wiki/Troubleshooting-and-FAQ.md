@@ -66,16 +66,15 @@ Two other macOS notes:
 - Linker warnings about a macOS version mismatch are expected on macOS versions newer than 13.0, because libraries target `MACOSX_DEPLOYMENT_TARGET=13.0`.
 - When building static libraries from source on macOS, ensure `LLVM_OBJCOPY` points to an `llvm-objcopy` binary so `combineMac` can strip Rust `__LLVM,__bitcode` and `__LLVM,__cmdline` sections from `libffmpeg.a`.
 
-### Windows clean `PATH` and `386` stack alignment
+### Windows toolchain and clean `PATH`
 
-Build and test on Windows inside the MSYS2 subsystem that matches `GOARCH`:
+Build and test on Windows inside the MSYS2 `UCRT64` subsystem:
 
 | Target | MSYS2 subsystem | Runtime DLL | Compiler triplet |
 | --- | --- | --- | --- |
 | `windows/amd64` | `UCRT64` (`/ucrt64/bin`) | `ucrtbase.dll` and `api-ms-win-crt-*.dll` | `x86_64-w64-mingw32` |
-| `windows/386` | `MINGW32` (`/mingw32/bin`) | `msvcrt.dll` | `i686-w64-mingw32` |
 
-Put the subsystem binary directory (`$MINGW_BIN`) ahead of other toolchains on `PATH` when building. Never mix `UCRT64` and `MINGW32` compilers or archives.
+Put `/ucrt64/bin` ahead of other toolchains on `PATH` when building. Do not mix `UCRT64` with other MSYS2 subsystems or archives.
 
 **Clean-`PATH` verification**: Standalone Windows CLI executables link statically with `-static -static-libgcc -static-libstdc++` and must run on machines without MSYS2 installed. Test them in PowerShell with `PATH` restricted so MSYS2 DLLs cannot mask an accidental dynamic dependency:
 
@@ -83,15 +82,6 @@ Put the subsystem binary directory (`$MINGW_BIN`) ahead of other toolchains on `
 $env:PATH = 'C:\Windows\System32;C:\Windows'
 .\ffmpeg.exe -version
 ```
-
-**Windows `386` stack alignment**: GCC 16 on 32-bit Windows can enter C functions with a 4-byte aligned stack, while FFmpeg's `swscale` SIMD code requires 16-byte stack alignment and crashes on misaligned access. `internal/builder` prevents this crash automatically:
-
-- Passes `--extra-cflags=-mpreferred-stack-boundary=4` and `--extra-cflags=-mstackrealign` when configuring FFmpeg on `windows/386`.
-- Builds `dav1d` with `-Dstack_alignment=4` on `windows/386`.
-- Disables `x265` assembly (`-DENABLE_ASSEMBLY=OFF`) on `windows/386`.
-- Filters zero-section COFF and `.dwo` members out of the merged archive via `internal/builder/coff_archive.go`.
-
-If you customise FFmpeg C flags on `windows/386`, keep both `-mpreferred-stack-boundary=4` and `-mstackrealign` intact.
 
 ## Licensing FAQ
 

@@ -86,7 +86,7 @@ Three checks guard generator determinism and correctness:
 
 1. `TestIRGoldensMatchFreshRun` (`internal/generator/dump_test.go`) reparses `include/` in a temporary directory and fails on any byte difference against `testdata/ir/`, printing the first differing line and the regeneration command.
 2. `TestGeneratorIRIsIdenticalAcrossTargets` (`internal/generator/crosstarget_test.go`) runs Linux and Darwin ABI targets from a single host so target-specific drift fails locally.
-3. `.github/workflows/go-test.yml` runs `go run ./internal/generator` and `git diff --quiet -- ./*.gen.go` on `linux/amd64`, `linux/arm64`, `darwin/amd64`, and `darwin/arm64`. Any drift fails CI.
+3. `.github/workflows/go-test.yml` runs `go run ./internal/generator` and `git diff --quiet -- ./*.gen.go` on `linux/amd64`, `linux/arm64`, and `darwin/arm64`. Any drift fails CI.
 
 After any generator or header change, run `just generate`, check `git diff --stat -- '*.gen.go'`, refresh goldens with `-dump-ir` when the IR changed intentionally, and commit the updated goldens in the same commit.
 

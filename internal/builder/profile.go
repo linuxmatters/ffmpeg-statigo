@@ -16,9 +16,6 @@ func profilePaths(embedded bool, targetOS, arch string) (buildRoot, output strin
 		buildRoot = filepath.Join(buildRoot, "embedded")
 		output = filepath.Join(output, "embedded")
 	}
-	if targetOS == "windows" && arch == "386" {
-		buildRoot = filepath.Join(buildRoot, "windows_386_msvcrt")
-	}
 	buildRoot, err = filepath.Abs(buildRoot)
 	if err != nil {
 		return "", "", fmt.Errorf("get absolute path for build root: %w", err)
@@ -55,7 +52,7 @@ func librariesForPlatform(embedded bool, stagingDir, targetOS, arch string) []*L
 }
 
 func librariesForPlatformWithPrograms(embedded, programs bool, stagingDir, targetOS, arch string) []*Library {
-	windowsNative := targetOS == "windows" && (arch == "amd64" || arch == "386")
+	windowsNative := targetOS == "windows" && arch == "amd64"
 	configuredLibraries := make(map[*Library]*Library)
 	var libs []*Library
 	for _, lib := range AllLibraries {
@@ -70,7 +67,7 @@ func librariesForPlatformWithPrograms(embedded, programs bool, stagingDir, targe
 		}
 		if windowsNative {
 			original := lib
-			lib = windowsLibrary(lib, arch)
+			lib = windowsLibrary(lib)
 			if len(lib.Dependencies) != 0 {
 				configured := *lib
 				configured.Dependencies = slices.Clone(lib.Dependencies)
@@ -88,7 +85,7 @@ func librariesForPlatformWithPrograms(embedded, programs bool, stagingDir, targe
 	if embedded {
 		lib := openh264
 		if windowsNative {
-			lib = windowsOpenH264(arch)
+			lib = windowsOpenH264()
 		}
 		libs = append(libs, lib)
 	}
@@ -173,7 +170,7 @@ func ffmpegConfigureArgsForPlatform(targetOS, arch, stagingDir string, embedded 
 
 func ffmpegConfigureArgsWithPrograms(targetOS, arch, stagingDir string, embedded, programs bool) []string {
 	incDir, libDir := filepath.Join(stagingDir, "include"), filepath.Join(stagingDir, "lib")
-	windowsNative := targetOS == "windows" && (arch == "amd64" || arch == "386")
+	windowsNative := targetOS == "windows" && arch == "amd64"
 	if windowsNative {
 		incDir, libDir = buildToolPath(incDir, targetOS), buildToolPath(libDir, targetOS)
 	}
@@ -189,16 +186,10 @@ func ffmpegConfigureArgsWithPrograms(targetOS, arch, stagingDir string, embedded
 		args = append(args, "--extra-ldexeflags=-static-libstdc++ -static-libgcc")
 	}
 	if windowsNative {
-		ffmpegArch := "x86_64"
-		if arch == "386" {
-			ffmpegArch = "x86"
-			// GCC 16 on Win32 can enter with a 4-byte stack; swscale needs 16-byte alignment.
-			args = append(args, "--extra-cflags=-mpreferred-stack-boundary=4", "--extra-cflags=-mstackrealign")
-		}
 		if programs {
 			args = append(args, "--extra-ldexeflags=-static -static-libgcc -static-libstdc++")
 		}
-		args = append(args, "--target-os=mingw32", "--arch="+ffmpegArch)
+		args = append(args, "--target-os=mingw32", "--arch=x86_64")
 	}
 	return append(args, ffmpegArgsCommonWithPrograms(targetOS, embedded, programs)...)
 }

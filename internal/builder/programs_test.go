@@ -119,7 +119,7 @@ func TestParseBuilderArgs(t *testing.T) {
 func TestProgramsOutputDir(t *testing.T) {
 	for _, embedded := range []bool{false, true} {
 		for _, targetOS := range []string{"linux", "darwin", "windows"} {
-			for _, arch := range []string{"amd64", "arm64", "386"} {
+			for _, arch := range []string{"amd64", "arm64"} {
 				got, err := programsOutputDir(embedded, targetOS, arch)
 				if err != nil {
 					t.Fatalf("programsOutputDir(%v, %s, %s) error = %v", embedded, targetOS, arch, err)
@@ -145,17 +145,14 @@ func TestFFmpegProgramsConfigureArgs(t *testing.T) {
 	origBinaries := slices.Clone(ffmpeg.Binaries)
 
 	platforms := []struct {
-		targetOS        string
-		arch            string
-		wantLDExeFlags  string
-		wantWin32CFlags bool
+		targetOS       string
+		arch           string
+		wantLDExeFlags string
 	}{
 		{targetOS: "linux", arch: "amd64", wantLDExeFlags: "--extra-ldexeflags=-static-libstdc++ -static-libgcc"},
 		{targetOS: "linux", arch: "arm64", wantLDExeFlags: "--extra-ldexeflags=-static-libstdc++ -static-libgcc"},
 		{targetOS: "windows", arch: "amd64", wantLDExeFlags: "--extra-ldexeflags=-static -static-libgcc -static-libstdc++"},
-		{targetOS: "windows", arch: "386", wantLDExeFlags: "--extra-ldexeflags=-static -static-libgcc -static-libstdc++", wantWin32CFlags: true},
 		{targetOS: "darwin", arch: "arm64", wantLDExeFlags: ""},
-		{targetOS: "darwin", arch: "amd64", wantLDExeFlags: ""},
 	}
 
 	hasLDExeFlags := func(args []string) bool {
@@ -216,13 +213,6 @@ func TestFFmpegProgramsConfigureArgs(t *testing.T) {
 					}
 				} else if hasLDExeFlags(progArgs) {
 					t.Errorf("programs=true on %s/%s must not emit --extra-ldexeflags", p.targetOS, p.arch)
-				}
-				if p.wantWin32CFlags {
-					for _, required := range []string{"--extra-cflags=-mpreferred-stack-boundary=4", "--extra-cflags=-mstackrealign"} {
-						if !slices.Contains(progArgs, required) {
-							t.Errorf("windows/386 programs=true missing %s", required)
-						}
-					}
 				}
 				if !slices.Equal(progFFmpeg.Binaries, []string{"ffmpeg", "ffprobe"}) {
 					t.Errorf("programs=true Binaries = %v, want [ffmpeg ffprobe]", progFFmpeg.Binaries)

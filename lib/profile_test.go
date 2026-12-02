@@ -46,10 +46,8 @@ func TestDownloadLibsProfile(t *testing.T) {
 	}{
 		{"linux", "amd64"},
 		{"linux", "arm64"},
-		{"darwin", "amd64"},
 		{"darwin", "arm64"},
 		{"windows", "amd64"},
-		{"windows", "386"},
 	}
 	for _, target := range targets {
 		platform, arch := target.platform, target.arch
@@ -173,52 +171,59 @@ func TestProfileBuildSelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, platform := range []string{"linux", "darwin"} {
-		for _, arch := range []string{"amd64", "arm64"} {
-			for _, profile := range []string{"default", "embedded"} {
-				t.Run(platform+"_"+arch+"/"+profile, func(t *testing.T) {
-					ctx := build.Default
-					ctx.GOOS, ctx.GOARCH, ctx.CgoEnabled = platform, arch, true
-					ctx.BuildTags = nil
-					if profile == "embedded" {
-						ctx.BuildTags = []string{"embedded"}
-					}
-					pkg, err := ctx.ImportDir(root, 0)
-					if err != nil {
-						t.Fatal(err)
-					}
-					if !slices.Contains(pkg.CgoFiles, "ffmpeg_link_"+profile+".go") {
-						t.Fatalf("wrong linker file selection: %v", pkg.CgoFiles)
-					}
-					var want []string
-					if profile == "embedded" {
-						want = []string{path.Join(filepath.ToSlash(root), "lib", "embedded", platform+"_"+arch, "libffmpeg.a"), "-lm"}
-						if platform == "linux" {
-							want = append(want, "-ldl", "-lstdc++")
-						} else {
-							want = append(want, "-lc++")
-						}
-						want = append(want, "-lpthread")
+	targets := []struct {
+		platform string
+		arch     string
+	}{
+		{"linux", "amd64"},
+		{"linux", "arm64"},
+		{"darwin", "arm64"},
+	}
+	for _, target := range targets {
+		platform, arch := target.platform, target.arch
+		for _, profile := range []string{"default", "embedded"} {
+			t.Run(platform+"_"+arch+"/"+profile, func(t *testing.T) {
+				ctx := build.Default
+				ctx.GOOS, ctx.GOARCH, ctx.CgoEnabled = platform, arch, true
+				ctx.BuildTags = nil
+				if profile == "embedded" {
+					ctx.BuildTags = []string{"embedded"}
+				}
+				pkg, err := ctx.ImportDir(root, 0)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Contains(pkg.CgoFiles, "ffmpeg_link_"+profile+".go") {
+					t.Fatalf("wrong linker file selection: %v", pkg.CgoFiles)
+				}
+				var want []string
+				if profile == "embedded" {
+					want = []string{path.Join(filepath.ToSlash(root), "lib", "embedded", platform+"_"+arch, "libffmpeg.a"), "-lm"}
+					if platform == "linux" {
+						want = append(want, "-ldl", "-lstdc++")
 					} else {
-						want = []string{"-L" + path.Join(filepath.ToSlash(root), "lib", platform+"_"+arch), "-lffmpeg"}
-						if platform == "linux" {
-							want = append(want, "-lm", "-ldl", "-lstdc++", "-lpthread")
-						} else {
-							want = append(want, "-lstdc++", "-lm", "-framework", "ApplicationServices", "-framework", "CoreVideo", "-framework", "CoreMedia", "-framework", "VideoToolbox", "-framework", "AudioToolbox")
-						}
+						want = append(want, "-lc++")
 					}
-					if !slices.Equal(pkg.CgoLDFLAGS, want) {
-						t.Errorf("link flags = %v, want %v", pkg.CgoLDFLAGS, want)
+					want = append(want, "-lpthread")
+				} else {
+					want = []string{"-L" + path.Join(filepath.ToSlash(root), "lib", platform+"_"+arch), "-lffmpeg"}
+					if platform == "linux" {
+						want = append(want, "-lm", "-ldl", "-lstdc++", "-lpthread")
+					} else {
+						want = append(want, "-lstdc++", "-lm", "-framework", "ApplicationServices", "-framework", "CoreVideo", "-framework", "CoreMedia", "-framework", "VideoToolbox", "-framework", "AudioToolbox")
 					}
-					pkg, err = ctx.ImportDir(filepath.Join(root, "lib"), 0)
-					if err != nil {
-						t.Fatal(err)
-					}
-					if !slices.Contains(pkg.GoFiles, "profile_"+profile+".go") {
-						t.Fatalf("wrong downloader profile selection: %v", pkg.GoFiles)
-					}
-				})
-			}
+				}
+				if !slices.Equal(pkg.CgoLDFLAGS, want) {
+					t.Errorf("link flags = %v, want %v", pkg.CgoLDFLAGS, want)
+				}
+				pkg, err = ctx.ImportDir(filepath.Join(root, "lib"), 0)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Contains(pkg.GoFiles, "profile_"+profile+".go") {
+					t.Fatalf("wrong downloader profile selection: %v", pkg.GoFiles)
+				}
+			})
 		}
 	}
 }

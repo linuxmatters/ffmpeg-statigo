@@ -7,14 +7,13 @@ import (
 	"testing"
 )
 
-// crossTargets are the four platforms WW-141 claims produce identical generator
-// output. Every one of them is measurable on every host: the parse reads only
-// the committed FFmpeg headers and the embedded stubs, so no host's C library
-// can take part.
+// crossTargets are the three Unix platforms that must produce identical
+// generator output. Every one of them is measurable on every host: the parse
+// reads only the committed FFmpeg headers and the embedded stubs, so no host's
+// C library can take part.
 var crossTargets = []struct{ goos, goarch string }{
 	{"linux", "amd64"},
 	{"linux", "arm64"},
-	{"darwin", "amd64"},
 	{"darwin", "arm64"},
 }
 
@@ -42,7 +41,7 @@ func crossTargetsToRun() []struct{ goos, goarch string } {
 
 // TestGeneratorIRIsIdenticalAcrossTargets measures the cross-platform
 // determinism claim: the generator must produce the same output for
-// linux/amd64, linux/arm64, darwin/amd64 and darwin/arm64.
+// linux/amd64, linux/arm64, and darwin/arm64.
 //
 // The measurement lives in a test because the binary cannot be pointed at a
 // target. ccParser.Parse always calls newCCConfig("linux", "amd64"), and

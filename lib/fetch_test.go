@@ -45,10 +45,8 @@ func TestValidatePlatformArch(t *testing.T) {
 	}{
 		{"linux", "amd64"},
 		{"linux", "arm64"},
-		{"darwin", "amd64"},
 		{"darwin", "arm64"},
 		{"windows", "amd64"},
-		{"windows", "386"},
 	}
 	for _, tc := range valid {
 		t.Run("valid/"+tc.platform+"_"+tc.arch, func(t *testing.T) {
@@ -65,7 +63,9 @@ func TestValidatePlatformArch(t *testing.T) {
 		wantErr  string
 	}{
 		{"linux_386", "linux", "386", "unsupported arch"},
+		{"darwin_amd64", "darwin", "amd64", "unsupported arch"},
 		{"darwin_386", "darwin", "386", "unsupported arch"},
+		{"windows_386", "windows", "386", "unsupported arch"},
 		{"windows_arm64", "windows", "arm64", "unsupported arch"},
 		{"freebsd_amd64", "freebsd", "amd64", "unsupported platform"},
 		{"linux_riscv64", "linux", "riscv64", "unsupported arch"},
@@ -92,7 +92,9 @@ func TestDownloadLibs_RejectsUnsupportedPlatformArch(t *testing.T) {
 		arch     string
 	}{
 		{"linux", "386"},
+		{"darwin", "amd64"},
 		{"darwin", "386"},
+		{"windows", "386"},
 		{"windows", "arm64"},
 	}
 

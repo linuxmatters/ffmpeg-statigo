@@ -9,7 +9,7 @@ Go modules do not distribute 100 MB static libraries through `go get`. The submo
 - Go 1.26 or newer
 - A C compiler for CGO (GCC on Linux, Clang on macOS, or MinGW-w64 on Windows)
 - Git
-- A 64-bit target architecture (`linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, or `windows/amd64`). `arch_guard.go` rejects 32-bit Go builds at compile time.
+- A 64-bit target architecture (`linux/amd64`, `linux/arm64`, `darwin/arm64`, or `windows/amd64`). `arch_guard.go` rejects 32-bit Go builds at compile time.
 
 ## Initial setup
 
@@ -176,9 +176,6 @@ jobs:
             arch: arm64
             runner: ubuntu-24.04-arm
           - os: darwin
-            arch: amd64
-            runner: macos-15-intel
-          - os: darwin
             arch: arm64
             runner: macos-15
       fail-fast: false
@@ -212,7 +209,7 @@ cd third_party/ffmpeg-statigo
 GOOS=darwin GOARCH=arm64 go run ./cmd/download-lib
 ```
 
-`cmd/download-lib` accepts six `GOOS`/`GOARCH` pairs: `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, `windows/amd64`, and `windows/386`. Remember that Go compilation of the root `ffmpeg` package enforces 64-bit targets via `arch_guard.go`.
+`cmd/download-lib` accepts four `GOOS`/`GOARCH` pairs: `linux/amd64`, `linux/arm64`, `darwin/arm64`, and `windows/amd64`. Go compilation of the root `ffmpeg` package also enforces 64-bit targets via `arch_guard.go`.
 
 When you cross-compile a CGO binary on a single host, you also need a matching C cross-compiler in `CC` and target system libraries. Prefer native CI runners when available.
 
