@@ -27,7 +27,7 @@ FFmpeg Statigo bundles static FFmpeg libraries directly into your Go binary so y
 
 ## What is included
 
-Library releases ship two build profiles for Linux (`amd64`, `arm64`), macOS (`amd64`, `arm64`), and Windows (`amd64`, `386`).
+Library releases ship two build profiles for Linux (`amd64`, `arm64`), macOS (`arm64`), and Windows (`amd64`).
 
 | Area | `default` (GPLv3) | `embedded` (LGPLv2.1) |
 | --- | --- | --- |

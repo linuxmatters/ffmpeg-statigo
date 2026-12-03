@@ -91,7 +91,7 @@ On macOS, `internal/builder/ffmpeg_args.go` also enables VideoToolbox decode hwa
   - VP9: 7th Gen Kaby Lake and newer.
   - AV1 8/10-bit decode: Gen 12 Tiger Lake (11th Gen Core) and newer.
   - AV1 8/10-bit encode: Gen 12.5 DG2 / Arc A-series, Gen 12.7 Meteor Lake, and newer.
-- **VideoToolbox (macOS)**: Available on Apple Silicon Macs and Intel Macs with hardware video support.
+- **VideoToolbox (macOS)**: Available on Apple Silicon Macs with hardware video support.
   - H.264 8-bit encode and decode: any VideoToolbox-supported Mac.
   - HEVC 8/10-bit encode and decode: Macs from 2017 and newer.
   - AV1 8/10-bit decode: M3 series Apple Silicon Mac or newer.

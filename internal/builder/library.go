@@ -327,12 +327,7 @@ func envValue(env []string, key string) string {
 	return ""
 }
 
-func windowsGNUHost(arch string) string {
-	if arch == "386" {
-		return "i686-w64-mingw32"
-	}
-	return "x86_64-w64-mingw32"
-}
+const windowsGNUHost = "x86_64-w64-mingw32"
 
 // buildToolPath uses paths that both native Windows tools and MSYS scripts accept.
 func buildToolPath(path, targetOS string) string {

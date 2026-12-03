@@ -33,16 +33,14 @@ Direct downloads use this URL pattern:
 https://github.com/linuxmatters/ffmpeg-statigo/releases/download/<lib-tag>/<archive>
 ```
 
-Each `lib-X.Y.Z.N` release publishes 12 CLI archives across six platforms and two profiles (`.tar.gz` on Linux and macOS, `.zip` on Windows):
+Each `lib-X.Y.Z.N` release publishes 8 CLI archives across four platforms and two profiles (`.tar.gz` on Linux and macOS, `.zip` on Windows):
 
 | Platform | Default (GPLv3) | Embedded (LGPLv2.1) |
 | --- | --- | --- |
 | `linux/amd64` | `ffmpeg-bin-linux-amd64.tar.gz` | `ffmpeg-bin-embedded-linux-amd64.tar.gz` |
 | `linux/arm64` | `ffmpeg-bin-linux-arm64.tar.gz` | `ffmpeg-bin-embedded-linux-arm64.tar.gz` |
-| `darwin/amd64` | `ffmpeg-bin-darwin-amd64.tar.gz` | `ffmpeg-bin-embedded-darwin-amd64.tar.gz` |
 | `darwin/arm64` | `ffmpeg-bin-darwin-arm64.tar.gz` | `ffmpeg-bin-embedded-darwin-arm64.tar.gz` |
 | `windows/amd64` | `ffmpeg-bin-windows-amd64.zip` | `ffmpeg-bin-embedded-windows-amd64.zip` |
-| `windows/386` | `ffmpeg-bin-windows-386.zip` | `ffmpeg-bin-embedded-windows-386.zip` |
 
 ## Archive layout
 
@@ -68,11 +66,11 @@ Standalone CLI archives do not use the repository root MIT licence, which applie
 | --- | --- | --- |
 | Linux | `glibc >= 2.39` (for example Ubuntu 24.04, Debian 13, or Fedora 40) | Static `libstdc++` and `libgcc`. GPU hardware acceleration drivers load through `dlopen` at runtime. |
 | macOS | macOS 13.0 or newer | Links system libraries and frameworks only. |
-| Windows | Built-in OS DLLs only | `amd64` uses UCRT, and `386` uses MSVCRT. |
+| Windows | Built-in OS DLLs only | `amd64` uses UCRT. |
 
 ## Checksum verification
 
-Each `lib-X.Y.Z.N` release includes one unified `SHA256SUMS` file covering all 24 library and CLI archives. Download your archive and `SHA256SUMS` into the same directory, then verify the checksum for your platform.
+Each `lib-X.Y.Z.N` release includes one unified `SHA256SUMS` file covering all 16 library and CLI archives. Download your archive and `SHA256SUMS` into the same directory, then verify the checksum for your platform.
 
 Linux:
 
@@ -103,4 +101,4 @@ Compare the PowerShell hash output against the matching line in `SHA256SUMS`.
 > xattr -dr com.apple.quarantine ffmpeg-bin-darwin-arm64
 > ```
 >
-> Replace `ffmpeg-bin-darwin-arm64` with the extracted directory name for `darwin-amd64` or `embedded` archives.
+> Replace `ffmpeg-bin-darwin-arm64` with the extracted directory name for `embedded` archives.

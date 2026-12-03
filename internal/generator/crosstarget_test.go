@@ -7,14 +7,13 @@ import (
 	"testing"
 )
 
-// crossTargets are the four platforms WW-141 claims produce identical generator
-// output. Every one of them is measurable on every host: the parse reads only
-// the committed FFmpeg headers and the embedded stubs, so no host's C library
-// can take part.
+// crossTargets are the three Unix platforms that must produce identical
+// generator output. Every one of them is measurable on every host: the parse
+// reads only the committed FFmpeg headers and the embedded stubs, so no host's
+// C library can take part.
 var crossTargets = []struct{ goos, goarch string }{
 	{"linux", "amd64"},
 	{"linux", "arm64"},
-	{"darwin", "amd64"},
 	{"darwin", "arm64"},
 }
 
@@ -42,7 +41,7 @@ func crossTargetsToRun() []struct{ goos, goarch string } {
 
 // TestGeneratorIRIsIdenticalAcrossTargets measures the cross-platform
 // determinism claim: the generator must produce the same output for
-// linux/amd64, linux/arm64, darwin/amd64 and darwin/arm64.
+// linux/amd64, linux/arm64, and darwin/arm64.
 //
 // The measurement lives in a test because the binary cannot be pointed at a
 // target. ccParser.Parse always calls newCCConfig("linux", "amd64"), and
@@ -58,19 +57,18 @@ func crossTargetsToRun() []struct{ goos, goarch string } {
 // without parsing the host target twice.
 //
 // What it proves: the parsed Module and the skip set do not vary with the
-// target. cc.NewABI(goos, goarch) picks cc/v4's ABI table, and the four pairs
+// target. cc.NewABI(goos, goarch) picks cc/v4's ABI table, and the three pairs
 // differ in it - char is unsigned on linux/arm64, and long double is 8 bytes
 // rather than 16 on darwin/arm64 - yet the generator never asks for a size or an
 // offset. It emits an enum constant and a macro alike as `= C.NAME`
 // (generator.go), so cgo resolves every number at build time. This test keeps
 // that true.
 //
-// It covers all four targets on any host, which is the whole point of the
+// It covers all three targets on any host, which is the whole point of the
 // hermetic configuration in ccconfig.go: the target selects an ABI table and
 // nothing else, so there is no operating system left for a host to be wrong
 // about. On the host-header route it could only run the pairs sharing the host's
-// operating system, and a Linux run therefore proved nothing about either darwin
-// leg.
+// operating system, and a Linux run therefore proved nothing about darwin/arm64.
 //
 // What it still does NOT prove: that the generator runs at all on a macOS or
 // arm64 machine. That needs the CI matrix.
@@ -78,7 +76,7 @@ func crossTargetsToRun() []struct{ goos, goarch string } {
 // The comparison is live, not vacuous. The IR is not ABI-proof everywhere:
 // FF_PAD_STRUCTURE sizes AVBPrint.reserved_padding from sizeof expressions, so
 // pointing the target at linux/386 fails this test on exactly that line,
-// char[1004] against char[1000]. All four claimed targets are LP64, which is why
+// char[1004] against char[1000]. All three claimed targets are LP64, which is why
 // they agree. Production parsing uses linux/amd64 even on a 32-bit host.
 //
 // It is not parallel: it mutates AVLibPath and log output, and t.Chdir is
@@ -86,7 +84,7 @@ func crossTargetsToRun() []struct{ goos, goarch string } {
 func TestGeneratorIRIsIdenticalAcrossTargets(t *testing.T) {
 	targets := crossTargetsToRun()
 	if len(targets) == 0 {
-		t.Skipf("no second target for host %s/%s among the four claimed targets", runtime.GOOS, runtime.GOARCH)
+		t.Skipf("no second target for host %s/%s among the three claimed targets", runtime.GOOS, runtime.GOARCH)
 	}
 
 	repoRoot := setupHeaderParse(t)

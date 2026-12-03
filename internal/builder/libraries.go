@@ -462,27 +462,19 @@ func zimgPostExtract(relativeScript bool) func(context.Context, string) error {
 	}
 }
 
-func windowsLibrary(lib *Library, arch string) *Library {
+func windowsLibrary(lib *Library) *Library {
 	var extraArgs []string
 	configured := *lib
 	switch lib.Name {
 	case "libxml2":
 		extraArgs = []string{"--without-iconv"}
 	case "libvpx":
-		target := "x86_64-win64-gcc"
-		if arch == "386" {
-			target = "x86-win32-gcc"
-		}
-		extraArgs = []string{"--target=" + target}
+		extraArgs = []string{"--target=x86_64-win64-gcc"}
 	case "zimg":
 		configured.PostExtract = zimgPostExtract(true)
 		return &configured
 	case "dav1d":
-		alignment := "16"
-		if arch == "386" {
-			alignment = "4"
-		}
-		extraArgs = []string{"-Dstack_alignment=" + alignment}
+		extraArgs = []string{"-Dstack_alignment=16"}
 	case "glslang":
 		configured.ConfigureArgs = func(targetOS string) []string {
 			args := lib.ConfigureArgs(targetOS)
@@ -498,24 +490,15 @@ func windowsLibrary(lib *Library, arch string) *Library {
 		}
 		return &configured
 	case "openssl":
-		target := "mingw64"
-		if arch == "386" {
-			target = "mingw"
-		}
-		extraArgs = []string{target}
+		extraArgs = []string{"mingw64"}
 	case "libsrt":
 		// MinGW's winpthreads is not the pthreads-win32 library that SRT probes.
 		extraArgs = []string{"-DENABLE_STDCXX_SYNC=ON"}
 	case "x264":
-		extraArgs = []string{"--host=" + windowsGNUHost(arch)}
+		extraArgs = []string{"--host=" + windowsGNUHost}
 		configured.BuildSystem = &AutoconfBuild{Shell: "bash"}
-	case "x265":
-		if arch != "386" {
-			return lib
-		}
-		extraArgs = []string{"-DENABLE_ASSEMBLY=OFF"}
 	case "rav1e":
-		configured.BuildSystem = &CargoBuild{InstallLogFunc: rav1eInstallWithLog("windows", arch)}
+		configured.BuildSystem = &CargoBuild{InstallLogFunc: rav1eInstallWithLog("windows")}
 		return &configured
 	default:
 		return lib
@@ -638,8 +621,8 @@ var x264 = &Library{
 	BuildEnv: func() []string {
 		// x264 needs explicit assembler configuration per architecture
 		switch runtime.GOARCH {
-		case "amd64", "386":
-			return []string{"AS=nasm"} // x86/x86_64 uses nasm for assembly
+		case "amd64":
+			return []string{"AS=nasm"} // x86_64 uses nasm for assembly
 		case "arm64":
 			// aarch64 .S files contain macros (T(), const, endconst) needing C preprocessor
 			// expansion; clang as AS runs the preprocessor, unlike bare 'as'.
@@ -693,7 +676,7 @@ var rav1e = &Library{
 	URL:           "https://github.com/xiph/rav1e/archive/refs/tags/v0.8.1.tar.gz",
 	FFmpegEnables: []string{"librav1e"},
 	BuildSystem: &CargoBuild{
-		InstallFunc: rav1eInstall(runtime.GOOS, runtime.GOARCH),
+		InstallFunc: rav1eInstall(runtime.GOOS),
 	},
 	LinkLibs: []string{"librav1e"},
 }

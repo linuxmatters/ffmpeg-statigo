@@ -13,14 +13,14 @@ usage() {
   cat <<'EOF'
 Usage: package-release.sh --version <ver> --in-dir <dir> --out-dir <dir> [options]
 
-Package the 6 prebuilt default (GPLv3) ffmpeg-bin-* CLI archives into 18
+Package the 4 prebuilt default (GPLv3) ffmpeg-bin-* CLI archives into 14
 Haberdasher release assets, a unified SHA256SUMS file, and an optional
 nix/sources.json manifest.
 
 Required arguments:
   --version <ver>        Release version (e.g. 8.1.2.1 or v8.1.2.1)
-  --in-dir <dir>         Directory containing the 6 ffmpeg-bin-* archives
-  --out-dir <dir>        Output directory for the 18 assets and SHA256SUMS
+  --in-dir <dir>         Directory containing the 4 ffmpeg-bin-* archives
+  --out-dir <dir>        Output directory for the 14 assets and SHA256SUMS
 
 Options:
   --lib-release <tag>    Library release tag for nix/sources.json
@@ -101,10 +101,8 @@ done
 required_inputs=(
   "ffmpeg-bin-linux-amd64.tar.gz"
   "ffmpeg-bin-linux-arm64.tar.gz"
-  "ffmpeg-bin-darwin-amd64.tar.gz"
   "ffmpeg-bin-darwin-arm64.tar.gz"
   "ffmpeg-bin-windows-amd64.zip"
-  "ffmpeg-bin-windows-386.zip"
 )
 
 for archive in "${required_inputs[@]}"; do
@@ -215,11 +213,9 @@ PY
 package_linux_arch "amd64" "x86_64"
 package_linux_arch "arm64" "aarch64"
 
-package_darwin_arch "amd64"
 package_darwin_arch "arm64"
 
 package_windows_arch "amd64"
-package_windows_arch "386"
 
 expected_assets=(
   "ffmpeg-statigo_${version}_amd64.deb"
@@ -232,14 +228,10 @@ expected_assets=(
   "ffmpeg-statigo-linux-arm64"
   "ffprobe-statigo-linux-amd64"
   "ffprobe-statigo-linux-arm64"
-  "ffmpeg-statigo-darwin-amd64"
   "ffmpeg-statigo-darwin-arm64"
-  "ffprobe-statigo-darwin-amd64"
   "ffprobe-statigo-darwin-arm64"
   "ffmpeg-statigo-windows-amd64.zip"
-  "ffmpeg-statigo-windows-386.zip"
   "ffprobe-statigo-windows-amd64.zip"
-  "ffprobe-statigo-windows-386.zip"
 )
 
 mapfile -t sorted_assets < <(printf '%s\n' "${expected_assets[@]}" | LC_ALL=C sort)
@@ -275,7 +267,6 @@ base_url = f"https://github.com/linuxmatters/ffmpeg-statigo/releases/download/{l
 system_map = (
     ("x86_64-linux", "linux", "amd64"),
     ("aarch64-linux", "linux", "arm64"),
-    ("x86_64-darwin", "darwin", "amd64"),
     ("aarch64-darwin", "darwin", "arm64"),
 )
 

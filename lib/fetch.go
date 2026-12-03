@@ -31,12 +31,16 @@ func DownloadLibs() error {
 
 func validatePlatformArch(platform, arch string) error {
 	switch platform {
-	case "linux", "darwin":
+	case "linux":
 		if arch == "amd64" || arch == "arm64" {
 			return nil
 		}
+	case "darwin":
+		if arch == "arm64" {
+			return nil
+		}
 	case "windows":
-		if arch == "amd64" || arch == "386" {
+		if arch == "amd64" {
 			return nil
 		}
 	default:
