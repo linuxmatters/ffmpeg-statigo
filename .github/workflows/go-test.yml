@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   detect:
     name: Detect build mode
@@ -145,18 +149,13 @@ jobs:
     env:
       CGO_ENABLED: "1"
       GOFLAGS: ${{ matrix.variant == 'embedded' && '-tags=embedded' || '' }}
-      LIB_PREFIX: ${{ matrix.variant == 'embedded' && 'embedded/' || '' }}
-      ASSET_PREFIX: ${{ matrix.variant == 'embedded' && 'embedded-' || '' }}
       PLATFORM: ${{ matrix.os }}_${{ matrix.arch }}
       ASSET_PLATFORM: ${{ matrix.os }}-${{ matrix.arch }}
     strategy:
       matrix:
-        os: [linux, darwin]
+        os: [linux]
         arch: [amd64, arm64]
         variant: [default, embedded]
-        exclude:
-          - os: darwin
-            arch: amd64
         include:
           - os: linux
             arch: amd64
@@ -166,6 +165,7 @@ jobs:
             runner: ubuntu-24.04-arm
           - os: darwin
             arch: arm64
+            variant: default+embedded
             runner: macos-15
       fail-fast: false
 
@@ -179,35 +179,73 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Download built FFmpeg library
-        if: needs.detect.outputs.build_libs == 'true'
+      - name: Download built FFmpeg library (default)
+        if: needs.detect.outputs.build_libs == 'true' && matrix.variant != 'embedded'
         uses: actions/download-artifact@v8
         with:
-          name: ffmpeg-${{ matrix.variant }}-${{ matrix.os }}-${{ matrix.arch }}
+          name: ffmpeg-default-${{ matrix.os }}-${{ matrix.arch }}
           path: ${{ runner.temp }}/artifacts
 
-      - name: Extract built FFmpeg library
-        if: needs.detect.outputs.build_libs == 'true'
+      - name: Extract built FFmpeg library (default)
+        if: needs.detect.outputs.build_libs == 'true' && matrix.variant != 'embedded'
         env:
           ARTIFACTS_DIR: ${{ runner.temp }}/artifacts
         run: |
           set -euo pipefail
           mkdir -p lib
-          tar -xzf "${ARTIFACTS_DIR}/ffmpeg-${ASSET_PREFIX}${ASSET_PLATFORM}.tar.gz" -C lib
-          test -s "lib/${LIB_PREFIX}${PLATFORM}/libffmpeg.a"
+          tar -xzf "${ARTIFACTS_DIR}/ffmpeg-${ASSET_PLATFORM}.tar.gz" -C lib
+          test -s "lib/${PLATFORM}/libffmpeg.a"
 
-      - name: Download FFmpeg libraries
-        if: needs.detect.outputs.build_libs == 'false'
+      - name: Download FFmpeg libraries (default)
+        if: needs.detect.outputs.build_libs == 'false' && matrix.variant != 'embedded'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: go run ./cmd/download-lib/
 
-      - name: Build
+      - name: Build (default)
+        if: matrix.variant != 'embedded'
         run: go build -v ./...
 
       # macOS can warn about a version mismatch when newer macOS built the
       # static libraries. The libraries target MACOSX_DEPLOYMENT_TARGET=13.0.
-      - name: Test
+      - name: Test (default)
+        if: matrix.variant != 'embedded'
+        run: go test -v ./...
+
+      - name: Download built FFmpeg library (embedded)
+        if: needs.detect.outputs.build_libs == 'true' && matrix.variant != 'default'
+        uses: actions/download-artifact@v8
+        with:
+          name: ffmpeg-embedded-${{ matrix.os }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/artifacts
+
+      - name: Extract built FFmpeg library (embedded)
+        if: needs.detect.outputs.build_libs == 'true' && matrix.variant != 'default'
+        env:
+          ARTIFACTS_DIR: ${{ runner.temp }}/artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p lib
+          tar -xzf "${ARTIFACTS_DIR}/ffmpeg-embedded-${ASSET_PLATFORM}.tar.gz" -C lib
+          test -s "lib/embedded/${PLATFORM}/libffmpeg.a"
+
+      - name: Download FFmpeg libraries (embedded)
+        if: needs.detect.outputs.build_libs == 'false' && matrix.variant != 'default'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GOFLAGS: -tags=embedded
+        run: go run ./cmd/download-lib/
+
+      - name: Build (embedded)
+        if: matrix.variant != 'default'
+        env:
+          GOFLAGS: -tags=embedded
+        run: go build -v ./...
+
+      - name: Test (embedded)
+        if: matrix.variant != 'default'
+        env:
+          GOFLAGS: -tags=embedded
         run: go test -v ./...
 
       # Race detector on one leg. The global callback registries and cgo
@@ -237,11 +275,11 @@ jobs:
       # one of them fails the build. Output is not filtered: a warning that only
       # appears on one platform is exactly what this step exists to surface.
       - name: Run generator
-        if: matrix.variant == 'default'
+        if: matrix.variant != 'embedded'
         run: go run ./internal/generator
 
       - name: Check for generated code differences
-        if: matrix.variant == 'default'
+        if: matrix.variant != 'embedded'
         run: |
           if git diff --quiet -- ./*.gen.go; then
             echo "::notice title=Generated Code Match on" \
