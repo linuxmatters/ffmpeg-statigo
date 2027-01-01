@@ -257,7 +257,7 @@ jobs:
       # Lint on one leg, over every package including internal/generator.
       - name: Lint
         if: matrix.os == 'linux' && matrix.arch == 'amd64'
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.12.2
           args: >-
@@ -350,7 +350,7 @@ jobs:
           "GO_BIN=$goBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
 
       # msys2/setup-msys2 v2.33.0
-      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e
         with:
           msystem: ${{ matrix.msystem }}
           update: true
